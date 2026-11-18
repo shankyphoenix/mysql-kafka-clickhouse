@@ -1,3 +1,20 @@
+
+
+
+
+
+python consumer.py --topic companies
+python consumer.py --topic companies_by_system
+python consumer.py --topic leads
+python consumer.py --topic quotes
+python consumer.py --topic inventories
+
+php artisan kafka:stream companies --since="2026-06-12 00:00:04" --chunk=100 --updated-col=last_updated
+php artisan kafka:stream companies_by_system --since="2026-06-12 00:00:04" --chunk=100 --updated-col=date_added
+php artisan kafka:stream leads --since="2026-06-11 00:00:04" --chunk=100 --updated-col=updated_at
+php artisan kafka:stream quotes --since="2026-06-12 00:00:04" --chunk=100 --updated-col=updated_at
+php artisan kafka:stream inventories --since="2026-06-12 00:00:04" --chunk=100 --updated-col=updated_at
+
 # Kafka Pipeline v2 — Multi-table
 
 ```
