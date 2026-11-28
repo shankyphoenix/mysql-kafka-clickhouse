@@ -3,6 +3,17 @@
 
 
 
+
+sample working..
+
+
+cd /var/www/html/srv 
+php artisan kafka:stream sales --since="2026-11-16 00:00:04" --chunk=3000 --updated-col=updated_at
+
+
+
+
+
 python consumer.py --topic companies
 python consumer.py --topic companies_by_system
 python consumer.py --topic leads

@@ -1,0 +1,8 @@
+certifi==2026.5.20
+clickhouse-connect==0.7.16
+confluent-kafka==2.4.0
+lz4==4.4.5
+python-dotenv==1.0.1
+pytz==2026.2
+urllib3==2.6.3
+zstandard==0.25.0
