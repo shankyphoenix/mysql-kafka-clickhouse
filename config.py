@@ -752,7 +752,7 @@ PIPELINES: dict[str, dict] = {
     },
 
     "sales": {
-        "clickhouse_table": "pdb_pos_sales",
+        "clickhouse_table": "pdb_pos_sales2",
         "field_map": {},
         "columns": [
             "id", "company_type", "system_id", "system_unique_id", "system_name",
