@@ -1,16 +1,15 @@
 
+#### To Run
 
-
-
-
-
-sample working..
-
-
-cd /var/www/html/srv 
-php artisan kafka:stream sales --since="2026-11-16 00:00:04" --chunk=3000 --updated-col=updated_at
-
-
+git clone https://github.com/shankyphoenix/mysql-kafka-clickhouse.git
+cd mysql-kafka-clickhouse
+docker composer up -d (docker composer down #to make)
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+python consumer.py --topic your_topic # start this first 
+cd /var/www/html/srv  # go to pdb project and run
+php artisan kafka:stream sales --since="2026-11-16 00:00:04" --chunk=1000 --updated-col=updated_at
 
 
 
