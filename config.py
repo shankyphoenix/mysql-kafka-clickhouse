@@ -88,6 +88,14 @@ def _date(v) -> Optional[date]:
             return None
     return d if _DATE32_MIN <= d <= _DATE32_MAX else None
 
+_DATE_MIN = date(1970, 1, 1)
+_DATE_MAX = date(2149, 6, 6)
+
+def _date16(v) -> Optional[date]:
+    """For ClickHouse Date columns (narrower range than Date32). Out-of-range -> None."""
+    d = _date(v)
+    return d if d is not None and _DATE_MIN <= d <= _DATE_MAX else None
+
 def _dec(v) -> Optional[Decimal]:
     """For ClickHouse Decimal columns — keeps full precision (no float rounding)."""
     if v is None or v == "":
@@ -936,6 +944,80 @@ def _coerce_rep_sales(r: dict) -> list:
     ]
 
 
+def _coerce_rep_platform_target_accounts(r: dict) -> list:
+    return [
+        _int_d(r.get("system_id"), 0),             # non-nullable (ORDER BY key)
+        _int_d(r.get("uploaded_customer_id"), 0),  # non-nullable (ORDER BY key)
+        _dt(r.get("updated_at")) or datetime.utcnow(),  # non-nullable (version col)
+    ]
+
+
+def _platform_customer_id(r: dict) -> int:
+    """client_customer_id if non-zero, else uploaded_customer_id. If the payload has
+    no client_customer_id key but does have customer_id, that value is used as is."""
+    if "client_customer_id" not in r and "customer_id" in r:
+        return _int_d(r.get("customer_id"), 0)
+    return _int_d(r.get("client_customer_id"), 0) or _int_d(r.get("uploaded_customer_id"), 0)
+
+
+def _coerce_rep_platform_sales(r: dict) -> list:
+    return [
+        _int_d(r.get("id"), 0),          # non-nullable (ORDER BY key)
+        _int_d(r.get("system_id"), 0),          # non-nullable (ORDER BY key)
+        _int_d(r.get("manager_id"), 0),
+        _int_d(r.get("distributor_manager_id"), 0),
+        _int(r.get("distributor_id")),
+        _int(r.get("manufacturer_id")),
+        _int_d(r.get("rep_manufacturer_id"), 0),
+        _platform_customer_id(r),
+        _int_d(r.get("uploaded_customer_id"), 0),
+        _int(r.get("product_id")),
+        _str(r.get("invoice_number")),
+        _str_d(r.get("cheque_number")),
+        _str_d(r.get("customer_name")),
+        _str_d(r.get("address")),
+        _str_d(r.get("city")),
+        _str_d(r.get("state")),
+        _str_d(r.get("zip")),
+        _str_d(r.get("country")),
+        _str_d(r.get("phone")),
+        _str(r.get("parent_name")),
+        _str_d(r.get("dnb_trade_style")),
+        _str_d(r.get("duns")),
+        _str_d(r.get("website")),
+        _str_d(r.get("region")),
+        _str(r.get("supplier_name")),
+        _str(r.get("supplier_company")),
+        _str(r.get("supplier_address")),
+        _str(r.get("supplier_city")),
+        _str(r.get("supplier_state")),
+        _str(r.get("supplier_postal_code")),
+        _str(r.get("supplier_country")),
+        _str(r.get("sales_rep_name")),
+        _str(r.get("sales_rep_city")),
+        _str(r.get("sales_rep_state")),
+        _str(r.get("sales_rep_zip")),
+        _str(r.get("sales_rep_country")),
+        _str(r.get("distributor_name")),
+        _str(r.get("distributor_city")),
+        _str(r.get("distributor_state")),
+        _str(r.get("distributor_zip")),
+        _str(r.get("distributor_country")),
+        _str_d(r.get("sku")),
+        _str(r.get("sic")),
+        _str(r.get("sic_name")),
+        _str(r.get("naics")),
+        _str_d(r.get("naics_name")),
+        _date16(r.get("invoice_date")),
+        _date16(r.get("pay_date")) or _DATE_MIN,  # non-nullable
+        _date16(r.get("ship_date")) or _DATE_MIN,  # non-nullable
+        _float(r.get("quantity")),
+        _dec(r.get("unit_resale")),
+        _dec(r.get("unit_cost")),
+        _dt(r.get("updated_at")) or datetime.utcnow(),  # non-nullable (version col)
+    ]
+
+
 # ---------------------------------------------------------------------------
 # PIPELINES registry
 # ---------------------------------------------------------------------------
@@ -1215,6 +1297,33 @@ PIPELINES: dict[str, dict] = {
             "naics_market_group", "naics_market_group_name",
         ],
         "coerce": _coerce_rep_sales,
+    },
+
+    "rep_platform_target_accounts": {
+        "clickhouse_table": "rep_platform_target_accounts",
+        "field_map": {},
+        "columns": ["system_id", "uploaded_customer_id", "updated_at"],
+        "coerce": _coerce_rep_platform_target_accounts,
+    },
+
+    "rep_platform_sales": {
+        "clickhouse_table": "rep_platform_sales",
+        "field_map": {},
+        "columns": [
+            "id", "system_id", "manager_id", "distributor_manager_id", "distributor_id",
+            "manufacturer_id", "rep_manufacturer_id", "customer_id",
+            "uploaded_customer_id", "product_id", "invoice_number", "cheque_number",
+            "customer_name", "address", "city", "state", "zip", "country", "phone",
+            "parent_name", "dnb_trade_style", "duns", "website", "region",
+            "supplier_name", "supplier_company", "supplier_address", "supplier_city",
+            "supplier_state", "supplier_postal_code", "supplier_country",
+            "sales_rep_name", "sales_rep_city", "sales_rep_state", "sales_rep_zip",
+            "sales_rep_country", "distributor_name", "distributor_city",
+            "distributor_state", "distributor_zip", "distributor_country", "sku", "sic",
+            "sic_name", "naics", "naics_name", "invoice_date", "pay_date", "ship_date",
+            "quantity", "unit_resale", "unit_cost", "updated_at",
+        ],
+        "coerce": _coerce_rep_platform_sales,
     },
 
     # Add more pipelines here:
